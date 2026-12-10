@@ -1,0 +1,223 @@
+# QUBO++
+
+> QUBO++ is a C++ library and Python package (PyQBPP) for constructing and solving QUBO/HUBO combinatorial optimization problems.
+
+- Problems are written as expressions over binary variables, integer variables, and arrays of them; constraints
+  can be written as penalty expressions or declared with `cons()`, and structural constraints (`distinct`,
+  `cycle`, `cycles`) describe assignments, tours, and routes.
+- Python: `import pyqbpp as qbpp` (install with `pip install pyqbpp`). C++: `#include <qbpp/qbpp.hpp>`
+  (namespace `qbpp`). The Python and C++ APIs follow the same structure; the pages of the two are separate.
+- Built-in solvers: EasySolver (CPU), ExhaustiveSolver (CPU/GPU, exact), ABS3Solver (GPU and CPU). Models can
+  also be passed to external MILP, CP, and QUBO solvers.
+- The full text of the documentation (without the case studies): [llms-full-python.txt](https://qubo-plus.github.io/llms-full-python.txt)
+  (Python), [llms-full-cpp.txt](https://qubo-plus.github.io/llms-full-cpp.txt) (C++), [llms-full.txt](https://qubo-plus.github.io/llms-full.txt) (both).
+- These files are generated from the documentation of QUBO++ 2026.12.08.
+
+## Guidance for AI coding assistants
+
+- Use one API only. Python: `import pyqbpp as qbpp`, `qbpp.var("x", shape=(3, 4))`,
+  `solver.search(time_limit=10)`. C++: `#include <qbpp/qbpp.hpp>`, `qbpp::var("x", 3, 4)`,
+  `solver.search({{"time_limit", 10}})`. Read the Python pages for Python and the C++ pages for C++.
+- With the bundled solvers (EasySolver, ABS3Solver, ExhaustiveSolver), declare constraints with
+  `cons()` instead of writing penalty polynomials by hand; `cons()` adds no slack variables.
+  External QUBO/HUBO solvers do not accept `cons()`: expand the model with `expand_cons()`.
+- For permutations, tours, and vehicle routes, use the structural constraints `distinct`, `cycle`,
+  and `cycles` instead of one-hot and subtour-elimination penalties.
+- Use native integer variables (Python `integer=(lo, hi)`, C++ `lo <= qbpp::int_var("x") <= hi`)
+  with the bundled solvers. Binary-encoded ones (Python `between=`, C++ `qbpp::var_int`) or
+  `binarize()` are for external solvers that take only binary variables; the MILP solvers take
+  native integer variables with `ilp=True`.
+- Call `f.simplify_as_binary()` before passing an expression to a solver.
+- Python: write a range as `qbpp.cons(f, between=(l, u))`, not `l <= f <= u` (Python evaluates the
+  chain as `(l <= f) and (f <= u)`); sum with `qbpp.sum()`, not the builtin `sum()`.
+- Start with EasySolver. ExhaustiveSolver enumerates every assignment and is only for small models.
+- For modeling patterns, find the closest case study in the list at the end of this file.
+
+## Python: Getting Started
+
+- [HUBO and QUBO](https://qubo-plus.github.io/en/HUBO_QUBO)
+- [Expressive Power of PyQBPP](https://qubo-plus.github.io/en/python/MODELING)
+- [Quick Start](https://qubo-plus.github.io/en/python/QUICK)
+- [Installation](https://qubo-plus.github.io/en/python/INSTALL)
+
+## Python: Basics
+
+- [Defining Variables and Creating Expressions](https://qubo-plus.github.io/en/python/VARIABLE)
+- [Solving Expressions](https://qubo-plus.github.io/en/python/SOLVE)
+- [Array of Variables and Array Functions](https://qubo-plus.github.io/en/python/VECTOR)
+- [Solving Partitioning Problem Using Array of Variables](https://qubo-plus.github.io/en/python/PARTITION)
+- [Permutation Matrix and Solving Assignment Problem](https://qubo-plus.github.io/en/python/PERMUTATION)
+- [Integer Variables and Solving Simultaneous Equations](https://qubo-plus.github.io/en/python/INTEGER)
+- [Factorization with Integer Variables](https://qubo-plus.github.io/en/python/FACTORIZATION)
+- [Range Constraints and Solving Integer Linear Programming](https://qubo-plus.github.io/en/python/RANGE)
+
+## Python: Topics
+
+- [Data Types of Variables and Expressions](https://qubo-plus.github.io/en/python/VAREXPR)
+- [Basic Operators and Functions](https://qubo-plus.github.io/en/python/OPERATOR)
+- [Basic Operators and Functions for Arrays](https://qubo-plus.github.io/en/python/OPVECTOR)
+- [Multi-dimensional Variables and Expressions](https://qubo-plus.github.io/en/python/MULTIDIM)
+- [Comparison Constraints](https://qubo-plus.github.io/en/python/COMPARISON)
+- [Expression Classes](https://qubo-plus.github.io/en/python/EXPRESSION)
+- [Evaluating Expressions](https://qubo-plus.github.io/en/python/EVAL)
+- [Replace Functions](https://qubo-plus.github.io/en/python/REPLACE)
+- [Negated Literals](https://qubo-plus.github.io/en/python/NEGATIVE)
+- [Reducing HUBO to QUBO](https://qubo-plus.github.io/en/python/REDUCE)
+- [Sum Functions for Multi-dimensional Arrays](https://qubo-plus.github.io/en/python/SUM)
+- [Einsum Function for Tensor Contraction](https://qubo-plus.github.io/en/python/EINSUM)
+- [Slice and Concat](https://qubo-plus.github.io/en/python/SLICE_CONCAT)
+- [Fixing Variables and Sentinels](https://qubo-plus.github.io/en/python/FIX_VARIABLES)
+- [One-Hot to Integer Conversion](https://qubo-plus.github.io/en/python/ONEHOT)
+- [Binary-Encoded Integer Variables](https://qubo-plus.github.io/en/python/BINARY_INTEGER)
+- [Nonlinear Functions and Native Constraints](https://qubo-plus.github.io/en/python/CONSTRAINTS)
+- [Minimizing and Maximizing Maxima and Minima](https://qubo-plus.github.io/en/python/MAX_MIN)
+- [Structural Constraints: distinct, cycle, and cycles](https://qubo-plus.github.io/en/python/STRUCTURAL)
+- [Easy Solver Usage](https://qubo-plus.github.io/en/python/EASYSOLVER)
+- [Exhaustive Solver Usage](https://qubo-plus.github.io/en/python/EXHAUSTIVE)
+- [ABS3 Solver Usage](https://qubo-plus.github.io/en/python/ABS3)
+- [Search Parameters](https://qubo-plus.github.io/en/python/PARAMS)
+- [Running on Multiple Nodes](https://qubo-plus.github.io/en/python/MULTINODE) (experimental)
+- [Performance Tips](https://qubo-plus.github.io/en/python/TIPS)
+
+## Python: Quick References
+
+- [Variables and Expressions](https://qubo-plus.github.io/en/python/QR_VARIABLE)
+- [Operators and Functions](https://qubo-plus.github.io/en/python/QR_OPERATION)
+- [Operations and Functions for Integer Variables and Constraints](https://qubo-plus.github.io/en/python/QR_INTCONSTRAINT)
+- [Solutions](https://qubo-plus.github.io/en/python/QR_SOLUTION)
+- [Printing Objects](https://qubo-plus.github.io/en/python/QR_PRINT)
+
+## Python: External Solver Integrations
+
+- [QUBO/HUBO Solvers](https://qubo-plus.github.io/en/python/QUBO_HUBO_SOLVERS): solvers that take the QUBO/HUBO model **directly** (no linearization): dimod ExactSolver, IBM Qiskit Optimization (exact / quadratic-direct), plus the D-Wave samplers (Neal / Tabu / Steepest Descent), OpenJij, TYTAN-SDK MIKAS, qubovert, Simulated Bifurcation (heuristic samplers / annealers).
+- [MILP Solvers (SCIP, HiGHS, GLPK, CBC)](https://qubo-plus.github.io/en/python/MILP_SOLVERS): exact solvers that require **linearization** of the QUBO into a pure MILP.
+- [CP Solvers (OR-Tools CP-SAT)](https://qubo-plus.github.io/en/python/CP_SOLVERS): constraint-programming engine; HUBO of any degree and negated literals handled natively.
+
+## C++: Getting Started
+
+- [HUBO and QUBO](https://qubo-plus.github.io/en/HUBO_QUBO)
+- [Expressive Power of QUBO++](https://qubo-plus.github.io/en/MODELING)
+- [Quick Start](https://qubo-plus.github.io/en/QUICK)
+- [Installation and License Management](https://qubo-plus.github.io/en/INSTALL)
+
+## C++: Basics
+
+- [Defining Variables and Creating Expressions](https://qubo-plus.github.io/en/VARIABLE)
+- [Solving Expressions](https://qubo-plus.github.io/en/SOLVE)
+- [Array of Variables and Array Functions](https://qubo-plus.github.io/en/VECTOR)
+- [Solving Partitioning Problem Using Array of Variables](https://qubo-plus.github.io/en/PARTITION)
+- [Permutation Matrix and Solving Assignment Problem](https://qubo-plus.github.io/en/PERMUTATION)
+- [Integer Variables and Solving Simultaneous Equations](https://qubo-plus.github.io/en/INTEGER)
+- [Factorization with Integer Variables](https://qubo-plus.github.io/en/FACTORIZATION)
+- [Range Constraints and Solving Integer Linear Programming](https://qubo-plus.github.io/en/RANGE)
+
+## C++: Topics
+
+- [Data Types of Variables and Expressions](https://qubo-plus.github.io/en/VAREXPR)
+- [Basic Operators and Functions](https://qubo-plus.github.io/en/OPERATOR)
+- [Basic Operators and Functions for Arrays](https://qubo-plus.github.io/en/OPVECTOR)
+- [Multi-dimensional Integers, Variables, and Expressions](https://qubo-plus.github.io/en/MULTIDIM)
+- [Comparison Operators](https://qubo-plus.github.io/en/COMPARISON)
+- [Expression Classes](https://qubo-plus.github.io/en/EXPRESSION)
+- [Evaluating Expressions](https://qubo-plus.github.io/en/EVAL)
+- [Replace Functions](https://qubo-plus.github.io/en/REPLACE)
+- [Negated Literals](https://qubo-plus.github.io/en/NEGATIVE)
+- [Reducing HUBO to QUBO](https://qubo-plus.github.io/en/REDUCE)
+- [Sum Functions for Multi-dimensional Arrays](https://qubo-plus.github.io/en/SUM)
+- [Einsum Function for Tensor Contraction](https://qubo-plus.github.io/en/EINSUM)
+- [Slice and Concat Functions](https://qubo-plus.github.io/en/SLICE_CONCAT)
+- [Fixing Variables and Sentinels](https://qubo-plus.github.io/en/FIX_VARIABLES)
+- [One-Hot to Integer Conversion](https://qubo-plus.github.io/en/ONEHOT)
+- [Binary-Encoded Integer Variables](https://qubo-plus.github.io/en/BINARY_INTEGER)
+- [Nonlinear Functions and Native Constraints](https://qubo-plus.github.io/en/CONSTRAINTS)
+- [Minimizing and Maximizing Maxima and Minima](https://qubo-plus.github.io/en/MAX_MIN)
+- [Structural Constraints: distinct, cycle, and cycles](https://qubo-plus.github.io/en/STRUCTURAL)
+- [Easy Solver Usage](https://qubo-plus.github.io/en/EASYSOLVER)
+- [Exhaustive Solver Usage](https://qubo-plus.github.io/en/EXHAUSTIVE)
+- [ABS3 Solver Usage](https://qubo-plus.github.io/en/ABS3)
+- [Search Parameters](https://qubo-plus.github.io/en/PARAMS)
+- [Running on Multiple Nodes](https://qubo-plus.github.io/en/MULTINODE) (experimental)
+- [Performance Tips](https://qubo-plus.github.io/en/TIPS)
+
+## C++: Quick References
+
+- [Variables and Expressions](https://qubo-plus.github.io/en/QR_VARIABLE)
+- [Operators and Functions for Expressions](https://qubo-plus.github.io/en/QR_OPERATION)
+- [Operations and Functions for Integer Variables and Constraints](https://qubo-plus.github.io/en/QR_INTCONSTRAINT)
+- [Solutions](https://qubo-plus.github.io/en/QR_SOLUTION)
+- [Printing Objects](https://qubo-plus.github.io/en/QR_PRINT)
+
+## C++: External Solver Integrations
+
+- [QUBO/HUBO Solvers](https://qubo-plus.github.io/en/python/QUBO_HUBO_SOLVERS): external solvers that take the QUBO/HUBO model **directly** (no linearization; PyQBPP only): many heuristic samplers/annealers and exact backends.
+- [MILP Solvers (SCIP, HiGHS, GLPK, CBC)](https://qubo-plus.github.io/en/MILP_SOLVERS): exact solvers that require **linearization** of the QUBO into a pure MILP.
+- [CP Solvers (OR-Tools CP-SAT)](https://qubo-plus.github.io/en/CP_SOLVERS): constraint-programming engine (PyQBPP only).
+
+## Optional
+
+- (Python) [ABS2 Solver](https://qubo-plus.github.io/en/python/ABS2): a GPU-only QUBO solver. On dense QUBO problems it sometimes outperforms ABS3 (distributed as a separate plugin).
+- (C++) [ABS2 Solver](https://qubo-plus.github.io/en/ABS2): a GPU-only QUBO solver. On dense QUBO problems it sometimes outperforms ABS3 (distributed as a separate plugin).
+- [Case studies (Python)](https://qubo-plus.github.io/en/python/CASE_STUDIES), [Case studies (C++)](https://qubo-plus.github.io/en/CASE_STUDIES): the index pages of the case studies below
+- [Math Problem: Find Three Integers](https://qubo-plus.github.io/en/python/3INTEGERS) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/3INTEGERS)
+- [3-Digit Math Problem](https://qubo-plus.github.io/en/python/3DIGIT_MATH) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/3DIGIT_MATH)
+- [Cubic Equation](https://qubo-plus.github.io/en/python/CUBIC_EQUATION) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/CUBIC_EQUATION)
+- [Square Root](https://qubo-plus.github.io/en/python/SQRT) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/SQRT)
+- [Fractions Close to Pi](https://qubo-plus.github.io/en/python/PI_FRACTION) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/PI_FRACTION)
+- [Greatest Common Divisor (GCD)](https://qubo-plus.github.io/en/python/GCD) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/GCD)
+- [Remainder Problem](https://qubo-plus.github.io/en/python/REMAINDER) (Math Problems, Easy), [C++ version](https://qubo-plus.github.io/en/REMAINDER)
+- [Pythagorean Triples](https://qubo-plus.github.io/en/python/PYTHAGOREAN) (Math Problems, Medium), [C++ version](https://qubo-plus.github.io/en/PYTHAGOREAN)
+- [Taxicab Number 1729](https://qubo-plus.github.io/en/python/TAXICAB) (Math Problems, Medium), [C++ version](https://qubo-plus.github.io/en/TAXICAB)
+- [Prime Factorization by Recursion](https://qubo-plus.github.io/en/python/PRIME_FACTORIZATION) (Math Problems, Medium), [C++ version](https://qubo-plus.github.io/en/PRIME_FACTORIZATION)
+- [N-Queens Problem](https://qubo-plus.github.io/en/python/QUEENS) (Puzzle, Easy), [C++ version](https://qubo-plus.github.io/en/QUEENS)
+- [Star Battle](https://qubo-plus.github.io/en/python/STAR_BATTLE) (Puzzle, Easy), [C++ version](https://qubo-plus.github.io/en/STAR_BATTLE)
+- [Sudoku](https://qubo-plus.github.io/en/python/SUDOKU) (Puzzle, Medium), [C++ version](https://qubo-plus.github.io/en/SUDOKU)
+- [Nonogram](https://qubo-plus.github.io/en/python/NONOGRAM) (Puzzle, Medium), [C++ version](https://qubo-plus.github.io/en/NONOGRAM)
+- [Slitherlink](https://qubo-plus.github.io/en/python/SLITHERLINK) (Puzzle, Medium), [C++ version](https://qubo-plus.github.io/en/SLITHERLINK)
+- [Magic Square](https://qubo-plus.github.io/en/python/MAGIC) (Puzzle, Medium), [C++ version](https://qubo-plus.github.io/en/MAGIC)
+- [SEND + MORE = MONEY Problem](https://qubo-plus.github.io/en/python/SEND_MORE_MONEY) (Puzzle, Medium), [C++ version](https://qubo-plus.github.io/en/SEND_MORE_MONEY)
+- [Maximum Independent Set (MIS) Problem](https://qubo-plus.github.io/en/python/GRAPH) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/GRAPH)
+- [Maximum Clique Problem](https://qubo-plus.github.io/en/python/MAX_CLIQUE) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/MAX_CLIQUE)
+- [Minimum Vertex Cover Problem](https://qubo-plus.github.io/en/python/VERTEX_COVER) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/VERTEX_COVER)
+- [Minimum Dominating Set Problem](https://qubo-plus.github.io/en/python/DOMINATING) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/DOMINATING)
+- [Minimum Maximal Independent Set Problem](https://qubo-plus.github.io/en/python/MINMAX_INDEPENDENT_SET) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/MINMAX_INDEPENDENT_SET)
+- [Minimum Set Cover Problem](https://qubo-plus.github.io/en/python/SETCOVER) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/SETCOVER)
+- [Max-Cut Problem](https://qubo-plus.github.io/en/python/MAXCUT) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/MAXCUT)
+- [Minimum Graph Bisection Problem](https://qubo-plus.github.io/en/python/BISECTION) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/BISECTION)
+- [Cutwidth Problem](https://qubo-plus.github.io/en/python/CUTWIDTH) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/CUTWIDTH)
+- [Maximum Matching Problem](https://qubo-plus.github.io/en/python/MAX_MATCHING) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/MAX_MATCHING)
+- [Minimum Maximal Matching Problem](https://qubo-plus.github.io/en/python/MINMAX_MATCHING) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/MINMAX_MATCHING)
+- [Graph Coloring Problem](https://qubo-plus.github.io/en/python/GRAPH_COLOR) (Graph Problems, Easy), [C++ version](https://qubo-plus.github.io/en/GRAPH_COLOR)
+- [3-Colorable Vertex Deletion Problem](https://qubo-plus.github.io/en/python/3COLOR_DELETION) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/3COLOR_DELETION)
+- [Graph Edge Coloring Problem](https://qubo-plus.github.io/en/python/EDGE_COLOR) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/EDGE_COLOR)
+- [Subgraph Isomorphism Problem](https://qubo-plus.github.io/en/python/SUBGRAPH_ISOMORPHISM) (Graph Problems, Medium), [C++ version](https://qubo-plus.github.io/en/SUBGRAPH_ISOMORPHISM)
+- [Shortest Path Problem](https://qubo-plus.github.io/en/python/SHORTEST_PATH) (Routing Problems, Medium), [C++ version](https://qubo-plus.github.io/en/SHORTEST_PATH)
+- [Traveling Salesman Problem](https://qubo-plus.github.io/en/python/TSP) (Routing Problems, Medium), [C++ version](https://qubo-plus.github.io/en/TSP)
+- [Orienteering Problem](https://qubo-plus.github.io/en/python/ORIENTEERING) (Routing Problems, Medium), [C++ version](https://qubo-plus.github.io/en/ORIENTEERING)
+- [Most Airports Tour](https://qubo-plus.github.io/en/python/LONGEST_FLIGHT) (Routing Problems, Medium), [C++ version](https://qubo-plus.github.io/en/LONGEST_FLIGHT)
+- [Capacitated Vehicle Routing Problem (CVRP)](https://qubo-plus.github.io/en/python/CVRP) (Routing Problems, Hard), [C++ version](https://qubo-plus.github.io/en/CVRP)
+- [Longest One-Way Ticket](https://qubo-plus.github.io/en/python/LONGEST_TICKET) (Routing Problems, Hard), [C++ version](https://qubo-plus.github.io/en/LONGEST_TICKET)
+- [QUBO Problem](https://qubo-plus.github.io/en/python/QUBO) (Combinatorial Optimization Problems, Easy), [C++ version](https://qubo-plus.github.io/en/QUBO)
+- [Integer Linear Programming](https://qubo-plus.github.io/en/python/ILP) (Combinatorial Optimization Problems, Easy), [C++ version](https://qubo-plus.github.io/en/ILP)
+- [LABS Problem](https://qubo-plus.github.io/en/python/LABS) (Combinatorial Optimization Problems, Easy), [C++ version](https://qubo-plus.github.io/en/LABS)
+- [Knapsack Problem](https://qubo-plus.github.io/en/python/KNAPSACK) (Combinatorial Optimization Problems, Medium), [C++ version](https://qubo-plus.github.io/en/KNAPSACK)
+- [Three Formulations of the Partitioning Problem](https://qubo-plus.github.io/en/python/PARTITION_FORMULATIONS) (Combinatorial Optimization Problems, Medium), [C++ version](https://qubo-plus.github.io/en/PARTITION_FORMULATIONS)
+- [Interval Subset Sum Problem (ISSP)](https://qubo-plus.github.io/en/python/ISSP) (Combinatorial Optimization Problems, Medium), [C++ version](https://qubo-plus.github.io/en/ISSP)
+- [Cutting Stock Problem](https://qubo-plus.github.io/en/python/BAR_CUTTING) (Combinatorial Optimization Problems, Medium), [C++ version](https://qubo-plus.github.io/en/BAR_CUTTING)
+- [Facility Location (p-median and p-center)](https://qubo-plus.github.io/en/python/FACILITY_LOCATION) (Combinatorial Optimization Problems, Medium), [C++ version](https://qubo-plus.github.io/en/FACILITY_LOCATION)
+- [Portfolio Optimization](https://qubo-plus.github.io/en/python/PORTFOLIO) (Combinatorial Optimization Problems, Hard), [C++ version](https://qubo-plus.github.io/en/PORTFOLIO)
+- [Shift Scheduling Problem](https://qubo-plus.github.io/en/python/SHIFT_SCHEDULING) (Scheduling, Medium), [C++ version](https://qubo-plus.github.io/en/SHIFT_SCHEDULING)
+- [Day and Night Shift Roster](https://qubo-plus.github.io/en/python/SHIFT_ROSTER) (Scheduling, Medium), [C++ version](https://qubo-plus.github.io/en/SHIFT_ROSTER)
+- [Machine Scheduling with Due Dates](https://qubo-plus.github.io/en/python/MACHINE_SCHEDULING) (Scheduling, Hard), [C++ version](https://qubo-plus.github.io/en/MACHINE_SCHEDULING)
+- [Job Shop Scheduling](https://qubo-plus.github.io/en/python/JOB_SHOP_SCHEDULING) (Scheduling, Hard), [C++ version](https://qubo-plus.github.io/en/JOB_SHOP_SCHEDULING)
+- [Boolean Satisfiability Problem (SAT)](https://qubo-plus.github.io/en/python/SAT) (Satisfiability, Medium), [C++ version](https://qubo-plus.github.io/en/SAT)
+- [Not-All-Equal SAT (NAE-SAT)](https://qubo-plus.github.io/en/python/NAESAT) (Satisfiability, Medium), [C++ version](https://qubo-plus.github.io/en/NAESAT)
+- [Adder Simulation](https://qubo-plus.github.io/en/python/ADDER) (Circuit Simulation, Medium), [C++ version](https://qubo-plus.github.io/en/ADDER)
+- [Multiplier Simulation and Factorization](https://qubo-plus.github.io/en/python/MULTIPLIER) (Circuit Simulation, Hard), [C++ version](https://qubo-plus.github.io/en/MULTIPLIER)
+- [Image Halftoning](https://qubo-plus.github.io/en/python/HALFTONING) (Image processing, Medium), [C++ version](https://qubo-plus.github.io/en/HALFTONING)
+- [Image Denoising](https://qubo-plus.github.io/en/python/DENOISING) (Image processing, Medium), [C++ version](https://qubo-plus.github.io/en/DENOISING)
+- [Optical Flow](https://qubo-plus.github.io/en/python/OPTICAL_FLOW) (Image processing, Medium), [C++ version](https://qubo-plus.github.io/en/OPTICAL_FLOW)
+- [Clustered-Dot Halftoning](https://qubo-plus.github.io/en/python/CLUSTER_HALFTONING) (Image processing, Hard), [C++ version](https://qubo-plus.github.io/en/CLUSTER_HALFTONING)
+- [ASCII Art Generation](https://qubo-plus.github.io/en/python/ASCII_ART) (Image processing, Hard), [C++ version](https://qubo-plus.github.io/en/ASCII_ART)
+- [Black-Box Optimization with FMQA](https://qubo-plus.github.io/en/python/FMQA) (Black-box optimization, Hard), [C++ version](https://qubo-plus.github.io/en/FMQA)
+- [Quantum Chemistry with FMQA](https://qubo-plus.github.io/en/python/FMQA_CHEMISTRY) (Black-box optimization, Hard), [C++ version](https://qubo-plus.github.io/en/FMQA_CHEMISTRY)
+- [Simulating a Quantum Annealer](https://qubo-plus.github.io/en/python/QUANTUM_ANNEALER) (Quantum annealers, Medium), [C++ version](https://qubo-plus.github.io/en/QUANTUM_ANNEALER)
